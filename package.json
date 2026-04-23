@@ -1,0 +1,21 @@
+{
+  "name": "pi-codex-5.5",
+  "version": "0.1.0",
+  "description": "PI extension that adds/overrides gpt-5.5 for the built-in openai-codex provider.",
+  "keywords": [
+    "pi-package",
+    "pi",
+    "openai-codex",
+    "gpt-5.5",
+    "model"
+  ],
+  "peerDependencies": {
+    "@mariozechner/pi-ai": "*",
+    "@mariozechner/pi-coding-agent": "*"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions"
+    ]
+  }
+}
