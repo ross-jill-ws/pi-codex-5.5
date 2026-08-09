@@ -1,6 +1,6 @@
-import { getModels, type Model } from "@mariozechner/pi-ai";
-import { openaiCodexOAuthProvider } from "@mariozechner/pi-ai/oauth";
-import type { ExtensionAPI, ProviderModelConfig } from "@mariozechner/pi-coding-agent";
+import type { Model } from "@earendil-works/pi-ai";
+import { getBuiltinModels } from "@earendil-works/pi-ai/providers/all";
+import type { ExtensionAPI, ProviderModelConfig } from "@earendil-works/pi-coding-agent";
 
 const PROVIDER = "openai-codex" as const;
 const BASE_MODEL_ID = "gpt-5.4" as const;
@@ -28,7 +28,16 @@ function toProviderModelConfig(model: Model<any>): ProviderModelConfig {
 }
 
 export default function (pi: ExtensionAPI) {
-	const builtInModels = getModels(PROVIDER);
+	const builtInModels = getBuiltinModels(PROVIDER) as Model<any>[];
+
+	// Newer pi versions ship gpt-5.5 in the built-in openai-codex catalog.
+	// The native definition (and the provider's native OAuth) are strictly
+	// better than a clone derived from gpt-5.4, so do nothing.
+	if (builtInModels.some((model) => model.id === TARGET_MODEL_ID)) {
+		console.log(`[pi-codex-5.5] ${PROVIDER}/${TARGET_MODEL_ID} is built into this pi version — extension is a no-op.`);
+		return;
+	}
+
 	const baseModel = builtInModels.find((model) => model.id === BASE_MODEL_ID);
 
 	if (!baseModel) {
@@ -52,12 +61,6 @@ export default function (pi: ExtensionAPI) {
 	let insertedTarget = false;
 
 	for (const model of builtInModels) {
-		if (model.id === TARGET_MODEL_ID) {
-			models.push(targetModel);
-			insertedTarget = true;
-			continue;
-		}
-
 		models.push(toProviderModelConfig(model));
 		if (model.id === BASE_MODEL_ID && !insertedTarget) {
 			models.push(targetModel);
@@ -69,16 +72,12 @@ export default function (pi: ExtensionAPI) {
 		models.push(targetModel);
 	}
 
+	// Registering against the built-in provider merges this config with the
+	// native one, so OAuth/auth handling stays with pi's own openai-codex
+	// implementation (the old pi-ai/oauth export no longer exists).
 	pi.registerProvider(PROVIDER, {
 		baseUrl: baseModel.baseUrl,
 		api: baseModel.api,
 		models,
-		oauth: {
-			name: openaiCodexOAuthProvider.name,
-			login: openaiCodexOAuthProvider.login,
-			refreshToken: openaiCodexOAuthProvider.refreshToken,
-			getApiKey: openaiCodexOAuthProvider.getApiKey,
-			modifyModels: openaiCodexOAuthProvider.modifyModels,
-		},
 	});
 }
